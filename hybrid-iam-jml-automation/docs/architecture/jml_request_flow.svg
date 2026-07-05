@@ -1,0 +1,50 @@
+<svg width="680" height="460" viewBox="0 0 680 460" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>JML request approval flow</title>
+<desc>Sequence diagram showing a request submitted to Azure Table Storage, a Logic App emailing an approver, the approver clicking approve, a second Logic App updating the request status, and a PowerShell polling script on the domain controller provisioning the Active Directory account.</desc>
+<defs>
+<marker id="arrow2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+
+<style>
+  text { font-family: Arial, Helvetica, sans-serif; }
+  .th { font-size: 14px; font-weight: 600; }
+  .ts { font-size: 12px; font-weight: 400; }
+  .gray-box { fill: #F1EFE8; stroke: #5F5E5A; }
+  .gray-text { fill: #2C2C2A; }
+  .purple-box { fill: #EEEDFE; stroke: #534AB7; }
+  .purple-text { fill: #26215C; }
+  .amber-box { fill: #FAEEDA; stroke: #854F0B; }
+  .amber-text { fill: #412402; }
+  .teal-box { fill: #E1F5EE; stroke: #0F6E56; }
+  .teal-text { fill: #04342C; }
+  .arr { stroke: #444441; }
+</style>
+
+<rect x="40" y="30" width="600" height="56" rx="8" class="gray-box" stroke-width="0.5"/>
+<text class="th gray-text" x="340" y="52" text-anchor="middle">1. Request submitted</text>
+<text class="ts gray-text" x="340" y="70" text-anchor="middle">New-JMLRequest.ps1 writes a row to Azure Table Storage</text>
+
+<line x1="340" y1="86" x2="340" y2="114" class="arr" stroke-width="0.5" marker-end="url(#arrow2)"/>
+
+<rect x="40" y="114" width="600" height="56" rx="8" class="purple-box" stroke-width="0.5"/>
+<text class="th purple-text" x="340" y="136" text-anchor="middle">2. Router logic app runs</text>
+<text class="ts purple-text" x="340" y="154" text-anchor="middle">Finds pending requests, emails approver with approve/reject links</text>
+
+<line x1="340" y1="170" x2="340" y2="198" class="arr" stroke-width="0.5" marker-end="url(#arrow2)"/>
+
+<rect x="40" y="198" width="600" height="56" rx="8" class="amber-box" stroke-width="0.5"/>
+<text class="th amber-text" x="340" y="220" text-anchor="middle">3. Approver clicks a link</text>
+<text class="ts amber-text" x="340" y="238" text-anchor="middle">Email link carries partition key, row key, and decision</text>
+
+<line x1="340" y1="254" x2="340" y2="282" class="arr" stroke-width="0.5" marker-end="url(#arrow2)"/>
+
+<rect x="40" y="282" width="600" height="56" rx="8" class="purple-box" stroke-width="0.5"/>
+<text class="th purple-text" x="340" y="304" text-anchor="middle">4. Handler logic app updates status</text>
+<text class="ts purple-text" x="340" y="322" text-anchor="middle">Table storage row set to approved or rejected</text>
+
+<line x1="340" y1="338" x2="340" y2="366" class="arr" stroke-width="0.5" marker-end="url(#arrow2)"/>
+
+<rect x="40" y="366" width="600" height="56" rx="8" class="teal-box" stroke-width="0.5"/>
+<text class="th teal-text" x="340" y="388" text-anchor="middle">5. Scheduled task polls and provisions</text>
+<text class="ts teal-text" x="340" y="406" text-anchor="middle">Invoke-ApprovedRequests.ps1 runs Joiner/Mover/Leaver, logs to CSV</text>
+</svg>
