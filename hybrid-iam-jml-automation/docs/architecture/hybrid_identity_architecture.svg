@@ -1,0 +1,91 @@
+<svg width="680" height="520" viewBox="0 0 680 520" xmlns="http://www.w3.org/2000/svg" role="img">
+<title>Hybrid identity architecture</title>
+<desc>Diagram showing AWS EC2 hosting a Windows Server domain controller with Active Directory, syncing to Microsoft Entra ID via Entra Connect, which federates to AWS IAM Identity Center via SAML for AWS console access.</desc>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+
+<style>
+  text { font-family: Arial, Helvetica, sans-serif; }
+  .th { font-size: 14px; font-weight: 600; }
+  .ts { font-size: 12px; font-weight: 400; }
+  .coral-box { fill: #FAECE7; stroke: #993C1D; }
+  .coral-text { fill: #4A1B0C; }
+  .blue-box { fill: #E6F1FB; stroke: #185FA5; }
+  .blue-text { fill: #042C53; }
+  .purple-box { fill: #EEEDFE; stroke: #534AB7; }
+  .purple-text { fill: #26215C; }
+  .teal-box { fill: #E1F5EE; stroke: #0F6E56; }
+  .teal-text { fill: #04342C; }
+  .gray-box { fill: #F1EFE8; stroke: #5F5E5A; }
+  .gray-text { fill: #2C2C2A; }
+  .arr { stroke: #444441; }
+</style>
+
+<!-- AWS EC2 outer container -->
+<rect x="40" y="40" width="280" height="200" rx="16" class="coral-box" stroke-width="0.5"/>
+<text class="th coral-text" x="60" y="66">AWS EC2</text>
+<text class="ts coral-text" x="60" y="84">Windows Server 2025</text>
+
+<!-- Inner: AD DS -->
+<rect x="60" y="100" width="240" height="110" rx="10" class="gray-box" stroke-width="0.5"/>
+<text class="th gray-text" x="180" y="126" text-anchor="middle">Active Directory</text>
+<text class="ts gray-text" x="180" y="144" text-anchor="middle">uwmlab.local</text>
+<text class="ts gray-text" x="180" y="164" text-anchor="middle">OUs, RBAC groups</text>
+<text class="ts gray-text" x="180" y="182" text-anchor="middle">JML PowerShell scripts</text>
+
+<!-- Entra ID container -->
+<rect x="400" y="40" width="240" height="200" rx="16" class="blue-box" stroke-width="0.5"/>
+<text class="th blue-text" x="420" y="66">Microsoft Entra ID</text>
+<text class="ts blue-text" x="420" y="84">Cloud identity</text>
+
+<rect x="420" y="100" width="200" height="110" rx="10" class="gray-box" stroke-width="0.5"/>
+<text class="th gray-text" x="520" y="126" text-anchor="middle">Synced users</text>
+<text class="ts gray-text" x="520" y="144" text-anchor="middle">Entra Connect sync</text>
+<text class="ts gray-text" x="520" y="164" text-anchor="middle">Access reviews</text>
+<text class="ts gray-text" x="520" y="182" text-anchor="middle">Governance</text>
+
+<!-- Arrow AD -> Entra -->
+<line x1="300" y1="140" x2="398" y2="140" class="arr" stroke-width="0.5" marker-end="url(#arrow)"/>
+<text class="ts gray-text" x="349" y="128" text-anchor="middle">sync</text>
+
+<!-- Approval workflow container -->
+<rect x="40" y="280" width="280" height="140" rx="16" class="purple-box" stroke-width="0.5"/>
+<text class="th purple-text" x="60" y="306">Approval workflow</text>
+<text class="ts purple-text" x="60" y="324">Azure resources</text>
+
+<rect x="60" y="340" width="240" height="60" rx="10" class="gray-box" stroke-width="0.5"/>
+<text class="th gray-text" x="180" y="362" text-anchor="middle">Table storage + Logic apps</text>
+<text class="ts gray-text" x="180" y="380" text-anchor="middle">Request queue, email approval</text>
+
+<!-- AWS Identity Center container -->
+<rect x="400" y="280" width="240" height="140" rx="16" class="teal-box" stroke-width="0.5"/>
+<text class="th teal-text" x="420" y="306">AWS IAM Identity Center</text>
+<text class="ts teal-text" x="420" y="324">Downstream cloud access</text>
+
+<rect x="420" y="340" width="200" height="60" rx="10" class="gray-box" stroke-width="0.5"/>
+<text class="th gray-text" x="520" y="362" text-anchor="middle">Group-based access</text>
+<text class="ts gray-text" x="520" y="380" text-anchor="middle">AWS console permission sets</text>
+
+<!-- Arrow Entra -> AWS Identity Center -->
+<line x1="520" y1="240" x2="520" y2="278" class="arr" stroke-width="0.5" marker-end="url(#arrow)"/>
+<text class="ts gray-text" x="565" y="262" text-anchor="middle">SAML</text>
+
+<!-- Arrow AD -> approval workflow (down) -->
+<line x1="180" y1="240" x2="180" y2="278" class="arr" stroke-width="0.5" marker-end="url(#arrow)"/>
+<text class="ts gray-text" x="230" y="262" text-anchor="middle">provisions</text>
+
+<!-- Arrow approval workflow -> AD (feedback, provisioning trigger) -->
+<path d="M 60 340 L 30 340 L 30 155 L 58 155" fill="none" stroke="#444441" stroke-width="0.5" marker-end="url(#arrow)"/>
+<text class="ts gray-text" x="15" y="250" text-anchor="middle" transform="rotate(-90 15 250)">polls &amp; runs scripts</text>
+
+<!-- Legend -->
+<text class="ts gray-text" x="40" y="460">On-prem / IaaS</text>
+<rect x="120" y="450" width="14" height="14" class="coral-box" rx="3" stroke-width="0.5"/>
+<text class="ts gray-text" x="200" y="460">Microsoft cloud</text>
+<rect x="280" y="450" width="14" height="14" class="blue-box" rx="3" stroke-width="0.5"/>
+<text class="ts gray-text" x="360" y="460">Workflow automation</text>
+<rect x="480" y="450" width="14" height="14" class="purple-box" rx="3" stroke-width="0.5"/>
+<text class="ts gray-text" x="40" y="485">AWS cloud</text>
+<rect x="120" y="475" width="14" height="14" class="teal-box" rx="3" stroke-width="0.5"/>
+</svg>
