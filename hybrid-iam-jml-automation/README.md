@@ -1,6 +1,6 @@
 # Hybrid IAM Lifecycle Automation Lab
 
-A hands on lab that automates the full **Joiner / Mover / Leaver (JML)** lifecycle across a hybrid identity environment: an on premises Active Directory domain controller (AWS EC2), synced to **Microsoft Entra ID**, with governed access extended to **AWS** via SAML federation.
+A hands on lab that automates the full Joiner / Mover / Leaver (JML) lifecycle across a hybrid identity environment: an on premises Active Directory domain controller (AWS EC2), synced to Microsoft Entra ID, with governed access extended to AWS via SAML federation.
 
 Built to mirror the day to day responsibilities of an IAM Analyst role — account provisioning, approval gated access requests, RBAC, access recertification, and audit reporting — using infrastructure I stood up and automated myself.
 
@@ -8,7 +8,7 @@ Built to mirror the day to day responsibilities of an IAM Analyst role — accou
 
 ## Why this project
 
-Most IAM portfolio projects stop at "I created some AD users." This lab goes further: it models the **process** a real IAM team runs — a request comes in, it's routed for approval, only then is access granted, and every action is logged for audit. The goal was to demonstrate not just tool familiarity, but an understanding of *access governance* as a discipline.
+Most IAM portfolio projects stop at "I created some AD users." This lab goes further: it models the process a real IAM team runs — a request comes in, it's routed for approval, only then is access granted, and every action is logged for audit. The goal was to demonstrate not just tool familiarity, but an understanding of *access governance* as a discipline.
 
 ## Architecture
 
@@ -28,7 +28,7 @@ Most IAM portfolio projects stop at "I created some AD users." This lab goes fur
 ![JML request flow](docs/architecture/jml_request_flow.svg)
 
 1. A request (Joiner, Mover, or Leaver) is submitted and written to an Azure Table Storage queue.
-2. A scheduled Logic App finds pending requests and emails the approver with **Approve** / **Reject** links.
+2. A scheduled Logic App finds pending requests and emails the approver with Approve / Reject links.
 3. The approver clicks a link — no login required, the decision is carried in a signed URL.
 4. A second Logic App updates the request's status in the table.
 5. A scheduled PowerShell script on the domain controller polls for approved but unprocessed requests, runs the matching AD script, and logs the action.
