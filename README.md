@@ -51,7 +51,7 @@ I'm actively seeking opportunities in **Identity & Access Management (IAM)**, **
 ### 🔒 [vulnerability-isolation-nuclei](https://github.com/mrswitchy/mrswitchy/tree/main/capstone)
 > Senior capstone project with Trust Anchor — 12 custom Nuclei YAML templates built to isolate and detect specific web vulnerabilities with surgical precision.
 
-### 🔁 [hybrid-iam-jml-automation](https://github.com/mrswitchy/hybrid-iam-jml-automation)
+### 🔁 [hybrid-iam-jml-automation](https://github.com/mrswitchy/mrswitchy/tree/main/hybrid-iam-jml-automation)
 > Hybrid IAM lifecycle automation lab — automates the full Joiner/Mover/Leaver process across on premises Active Directory, Microsoft Entra ID, and AWS. Approval gated provisioning via Azure Logic Apps, RBAC design, Entra Access Reviews, and SAML federation to AWS IAM Identity Center.
 
 ### 🏠 [security-homelab](https://github.com/mrswitchy/security-homelab)
