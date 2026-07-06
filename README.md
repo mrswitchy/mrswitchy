@@ -4,7 +4,7 @@ ahmed@mrswitchy:~$ whoami
 > Cybersecurity Graduate | IT Support | Identity & Access Management | Security Engineering
 ```
 
-### 🔁 Check out my latest project: [Hybrid IAM Lifecycle Automation Lab](https://github.com/mrswitchy/mrswitchy/tree/main/hybrid-iam-jml-automation) — automating Joiner/Mover/Leaver across Active Directory, Microsoft Entra ID, and AWS.
+### 🔁 [Check out my full repository](https://github.com/mrswitchy/mrswitchy)
 
 ## About Me
 **Cybersecurity graduate with hands on experience across IT support, identity administration, and security operations. I like fixing things, automating the repetitive parts, and documenting what I build so other people can actually use it. Always learning. Always building.**
