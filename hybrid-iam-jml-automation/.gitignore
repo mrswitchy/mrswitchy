@@ -1,1 +1,29 @@
+# --- Secrets & credentials ---
+*.key
+*secret*
+*credentials*
+*.pfx
+*.pem
+appsettings.json
+local.settings.json
 
+# --- Logic App exported definitions that may contain live SAS/sig tokens ---
+# Only commit sanitized copies (see logic-apps/README.md)
+*-live.json
+
+# --- Local logs and generated output (keep only curated samples in sample-output/) ---
+/logs/
+*.log
+JML-Log.csv
+AccessAudit_*.csv
+
+# --- OS/editor junk ---
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# --- PowerShell transcript/history artifacts ---
+*.ps1.bak
+transcript*.txt
