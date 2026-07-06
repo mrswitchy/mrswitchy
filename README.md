@@ -48,7 +48,7 @@ I'm actively seeking opportunities in **Identity & Access Management (IAM)**, **
 
 ## 📁 Featured Projects
 
-### 🔒 [vulnerability-isolation-nuclei](https://github.com/mrswitchy/mrswitchy/tree/main/projects/capstone)
+### 🔒 [vulnerability-isolation-nuclei](https://github.com/mrswitchy/mrswitchy/tree/main/capstone)
 > Senior capstone project with Trust Anchor — 12 custom Nuclei YAML templates built to isolate and detect specific web vulnerabilities with surgical precision.
 
 ### 🏠 [security-homelab](https://github.com/mrswitchy/security-homelab)
