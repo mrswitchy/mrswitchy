@@ -2,7 +2,7 @@
 
 A hands on lab that automates the full Joiner / Mover / Leaver (JML) lifecycle across a hybrid identity environment: an on premises Active Directory domain controller (AWS EC2), synced to Microsoft Entra ID, with governed access extended to AWS via SAML federation.
 
-Built to mirror the day to day responsibilities of an IAM Analyst role — account provisioning, approval gated access requests, RBAC, access recertification, and audit reporting — using infrastructure I stood up and automated myself.
+Built to mirror the day to day responsibilities of an IAM Analyst role — account provisioning, approval gated access requests, RBAC, access recertification, and audit reporting — using infrastructure I automated myself.
 
 ---
 
