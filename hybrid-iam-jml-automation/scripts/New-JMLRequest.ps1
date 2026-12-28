@@ -39,15 +39,16 @@
         -Department "IT" -GroupName "GRP-IT-Helpdesk" -RequestedBy "M.Smith"
 
 .NOTES
-    Author: [Your Name]
+    Author: Ahmed Said
     Project: Hybrid IAM JML Automation Lab
 
     This uses the Azure Table Storage REST API directly with SharedKeyLite
     signing, rather than the Az.Storage PowerShell module, to keep the
     lab's moving parts transparent and dependency-free. In a production
-    script, prefer the Az.Storage module or an Azure SDK, and retrieve the
-    storage key from Azure Key Vault or Windows Credential Manager rather
-    than hardcoding it below.
+    script, prefer the Az.Storage module or an Azure SDK.
+
+    Set JML_STORAGE_ACCOUNT and JML_STORAGE_KEY as environment variables
+    before running. Never write the key into this file.
 #>
 
 param(
@@ -61,9 +62,12 @@ param(
     [Parameter(Mandatory=$true)][string]$RequestedBy
 )
 
-# --- Configuration (replace with your own values) ---
-$StorageAccountName = "<YOUR-STORAGE-ACCOUNT-NAME>"
-$StorageAccountKey  = "<YOUR-STORAGE-ACCOUNT-KEY>"      # see .NOTES above
+# --- Configuration ---
+$StorageAccountName = $env:JML_STORAGE_ACCOUNT
+$StorageAccountKey  = $env:JML_STORAGE_KEY
+if (-not $StorageAccountName -or -not $StorageAccountKey) {
+    throw "Set JML_STORAGE_ACCOUNT and JML_STORAGE_KEY first."
+}
 $TableName          = "JMLRequests"
 
 # --- Build the auth signature for the Azure Table Storage REST API ---

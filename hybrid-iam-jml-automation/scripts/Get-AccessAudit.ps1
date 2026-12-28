@@ -14,12 +14,15 @@
     Number of days of inactivity before an account is flagged as stale.
     Defaults to 30.
 
+.PARAMETER ReportFolder
+    Where the CSV is written.
+
 .EXAMPLE
     .\Get-AccessAudit.ps1
     .\Get-AccessAudit.ps1 -StaleThresholdDays 60
 
 .NOTES
-    Author: [Your Name]
+    Author: Ahmed Said
     Project: Hybrid IAM JML Automation Lab
 
     On a single domain controller, LastLogonDate is a reasonably accurate
@@ -31,11 +34,12 @@
 #>
 
 param(
-    [int]$StaleThresholdDays = 30
+    [int]$StaleThresholdDays = 30,
+    [string]$ReportFolder = "C:\IAM-Lab\Logs"
 )
 
 $ReportDate = Get-Date -Format "yyyy-MM-dd_HHmm"
-$ReportPath = "C:\IAM-Lab\Logs\AccessAudit_$ReportDate.csv"
+$ReportPath = Join-Path $ReportFolder "AccessAudit_$ReportDate.csv"
 $StaleCutoff = (Get-Date).AddDays(-$StaleThresholdDays)
 
 $AllUsers = Get-ADUser -Filter * -Properties MemberOf, Enabled, LastLogonDate, DistinguishedName, whenCreated

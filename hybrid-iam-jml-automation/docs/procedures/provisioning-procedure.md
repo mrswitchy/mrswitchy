@@ -33,7 +33,7 @@ No request proceeds to provisioning without an explicit approval decision.
 
 ### 3. Approval decision
 
-The approver reviews the request against business need and role requirements, then selects Approve or Reject. This decision, along with a timestamp, is recorded against the request.
+The approver reviews the request against business need and role requirements, then selects Approve or Reject. The decision and the approver (`ApprovedBy`) are recorded against the request. The approver must be someone other than the requester.
 
 - **Approved** requests move to `Approved` status and await provisioning.
 - **Rejected** requests are closed with no account created. The requester is expected to follow up with HR/hiring manager if the rejection needs revisiting.
@@ -45,8 +45,10 @@ A scheduled script (`scripts/Invoke-ApprovedRequests.ps1`) polls for approved, u
 1. Creates the AD user account in the correct department Organizational Unit
 2. Adds the user to the requested security group
 3. Sets a temporary password with a forced change at next logon
-4. Marks the request as `Processed` in the queue
-5. Writes an entry to the audit log (`JML-Log.csv`) recording the action, approver, and timestamp
+4. Writes an entry to the audit log (`JML-Log.csv`) recording the action, approver, and timestamp
+5. Sets `Processed` to `Yes` in the queue
+
+If any step fails, `Processed` is set to `Failed` with a `FailureReason`. The request is not tried again until someone fixes the cause and sets `Processed` back to `No`.
 
 ### 5. Verification
 

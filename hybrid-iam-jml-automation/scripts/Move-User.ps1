@@ -32,9 +32,11 @@
         -OldGroup "GRP-Finance-Users" -NewGroup "GRP-Sales-Users" -Approver "M.Smith"
 
 .NOTES
-    Author: [Your Name]
+    Author: Ahmed Said
     Project: Hybrid IAM JML Automation Lab
-    Update $Domain below to match your own AD domain before running.
+    Pass -Domain, or change its default, to match your own AD domain.
+    Errors are logged and then thrown again, so the caller knows that the
+    request failed.
 #>
 
 param(
@@ -42,25 +44,42 @@ param(
     [Parameter(Mandatory=$true)][ValidateSet("IT","Finance","Sales","HR","Servicing")][string]$NewDepartment,
     [Parameter(Mandatory=$true)][string]$OldGroup,
     [Parameter(Mandatory=$true)][string]$NewGroup,
-    [Parameter(Mandatory=$true)][string]$Approver
+    [Parameter(Mandatory=$true)][string]$Approver,
+    [string]$Domain  = "DC=<YOUR-DOMAIN>,DC=<local>",     # e.g. "DC=uwmlab,DC=local"
+    [string]$LogPath = "C:\IAM-Lab\Logs\JML-Log.csv"
 )
 
-$LogPath = "C:\IAM-Lab\Logs\JML-Log.csv"
-$Domain  = "DC=<YOUR-DOMAIN>,DC=<local>"     # e.g. "DC=uwmlab,DC=local"
+# Without this, some cmdlet errors would not reach the catch block, and a
+# failed step would be logged as a success.
+$ErrorActionPreference = "Stop"
+
 $NewOUPath = "OU=$NewDepartment,$Domain"
 
+$Moved = $false
+$Added = $false
+
 try {
-    $User = Get-ADUser -Identity $SamAccountName -Properties DistinguishedName
-    $OldDN = $User.DistinguishedName
+    $User = Get-ADUser -Identity $SamAccountName -Properties DistinguishedName, MemberOf, ObjectGUID
+    $OldParent = $User.DistinguishedName -replace '^.+?(?<!\\),', ''
 
-    # Move the AD object to the new OU
-    Move-ADObject -Identity $OldDN -TargetPath $NewOUPath
-
-    # Remove old role-based group membership
-    Remove-ADGroupMember -Identity $OldGroup -Members $SamAccountName -Confirm:$false
+    # Check both groups before changing anything
+    $NewGroupDN = (Get-ADGroup -Identity $NewGroup).DistinguishedName
+    Get-ADGroup -Identity $OldGroup | Out-Null
+    $AlreadyMember = $User.MemberOf -contains $NewGroupDN
 
     # Add new role-based group membership
-    Add-ADGroupMember -Identity $NewGroup -Members $SamAccountName
+    if (-not $AlreadyMember) {
+        Add-ADGroupMember -Identity $NewGroup -Members $SamAccountName
+        $Added = $true
+    }
+
+    # Move the AD object to the new OU
+    Move-ADObject -Identity $User.ObjectGUID -TargetPath $NewOUPath
+    $Moved = $true
+
+    # Remove the old group last. If this fails, the catch block takes the new
+    # access away again, so the user never keeps both roles.
+    Remove-ADGroupMember -Identity $OldGroup -Members $SamAccountName -Confirm:$false
 
     $LogEntry = [PSCustomObject]@{
         Timestamp     = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
@@ -77,6 +96,17 @@ try {
     Write-Host "Successfully moved $SamAccountName to $NewDepartment. Removed from $OldGroup, added to $NewGroup." -ForegroundColor Green
 }
 catch {
+    $Failure = "$_"
+
+    # Put back whatever had already changed
+    try {
+        if ($Moved) { Move-ADObject -Identity $User.ObjectGUID -TargetPath $OldParent }
+        if ($Added) { Remove-ADGroupMember -Identity $NewGroup -Members $SamAccountName -Confirm:$false }
+    }
+    catch {
+        $Failure += " | ROLLBACK FAILED, check this account by hand: $_"
+    }
+
     $LogEntry = [PSCustomObject]@{
         Timestamp     = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
         Action        = "Mover"
@@ -85,9 +115,10 @@ catch {
         GroupRemoved  = $OldGroup
         GroupAdded    = $NewGroup
         Approver      = $Approver
-        Status        = "FAILED: $_"
+        Status        = "FAILED: $Failure"
     }
 
     $LogEntry | Export-Csv -Path $LogPath -Append -NoTypeInformation
-    Write-Host "Failed to move user: $_" -ForegroundColor Red
+    Write-Host "Failed to move user: $Failure" -ForegroundColor Red
+    throw $Failure
 }
