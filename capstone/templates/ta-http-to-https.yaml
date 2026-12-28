@@ -1,0 +1,35 @@
+id: ta-http-to-https
+
+info:
+  name: Missing HTTPS Redirect or HSTS Header
+  author: mrswitchy
+  severity: medium
+  description: |
+    Plain HTTP pages are served without a redirect to HTTPS, or the HTTPS site
+    does not send Strict-Transport-Security. Scan both the http:// and the
+    https:// address to cover both cases.
+  remediation: Redirect all HTTP requests to HTTPS, and send Strict-Transport-Security with a max-age of at least six months.
+  reference:
+    - https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Strict_Transport_Security_Cheat_Sheet.html
+  classification:
+    cwe-id: CWE-319
+  metadata:
+    max-request: 1
+  tags: misconfig,tls,hsts,ta
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+
+    redirects: false
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: no-https-redirect
+        dsl:
+          - "Scheme == 'http' && status_code < 400 && !regex('(?im)^location:\\\\s*https://', header)"
+      - type: dsl
+        name: no-hsts
+        dsl:
+          - "Scheme == 'https' && status_code < 400 && !regex('(?im)^strict-transport-security:.*max-age=\"?[1-9]', header)"

@@ -1,0 +1,56 @@
+id: ta-exposed-dotenv
+
+info:
+  name: Exposed Environment or Config File With Credentials
+  author: mrswitchy
+  severity: critical
+  description: |
+    A configuration file holding credentials can be downloaded. The finding
+    lists setting names only. The response itself still contains the values,
+    so handle saved output as sensitive.
+  remediation: Remove the file from the web root, rotate every credential in it, and block dot files at the web server.
+  reference:
+    - https://owasp.org/www-project-web-security-testing-guide/
+  classification:
+    cwe-id: CWE-538
+  metadata:
+    max-request: 7
+  tags: exposure,config,secrets,ta
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/.env"
+      - "{{BaseURL}}/.env.local"
+      - "{{BaseURL}}/.env.production"
+      - "{{BaseURL}}/.env.backup"
+      - "{{BaseURL}}/config.json"
+      - "{{BaseURL}}/appsettings.json"
+      - "{{BaseURL}}/config/config.json"
+
+    stop-at-first-match: true
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+      # A setting with a secret-like name and a value of 6 or more characters.
+      - type: regex
+        part: body
+        condition: or
+        regex:
+          - '(?m)^\s*(export\s+)?[A-Z][A-Z0-9_]*(SECRET|PASSWORD|PASSWD|TOKEN|API_KEY|ACCESS_KEY|PRIVATE_KEY)[A-Z0-9_]*\s*=\s*["'']?[^\s"'']{6,}'
+          - '(?i)"[a-z0-9_]*(secret|password|passwd|token|apikey|api_key|accesskey|access_key)[a-z0-9_]*"\s*:\s*"[^"]{6,}"'
+      - type: regex
+        part: body
+        negative: true
+        regex:
+          - '(?i)<html|<!doctype'
+
+    extractors:
+      - type: regex
+        name: setting
+        part: body
+        group: 2
+        regex:
+          - '(?m)^\s*(export\s+)?([A-Z][A-Z0-9_]*(?:SECRET|PASSWORD|PASSWD|TOKEN|API_KEY|ACCESS_KEY|PRIVATE_KEY)[A-Z0-9_]*)\s*='

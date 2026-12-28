@@ -1,0 +1,40 @@
+id: ta-cors-wildcard-cred
+
+info:
+  name: CORS Allows Any Origin With Credentials
+  author: mrswitchy
+  severity: high
+  description: |
+    The server allows credentialed cross-origin requests from any origin.
+    When the origin is reflected, any website can read responses using the
+    victim's session. Browsers refuse the literal pair of "*" and credentials,
+    so that case is reported separately as a broken policy.
+  remediation: Compare the Origin header to a fixed allowlist, and send credentials headers only for those origins.
+  reference:
+    - https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS
+    - https://portswigger.net/web-security/cors
+  classification:
+    cwe-id: CWE-942
+  metadata:
+    max-request: 2
+  tags: misconfig,cors,ta
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+      - "{{BaseURL}}/api/"
+    headers:
+      Origin: https://cors-check.example
+
+    stop-at-first-match: true
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: reflected-origin
+        dsl:
+          - "regex('(?im)^access-control-allow-origin:\\\\s*https://cors-check\\\\.example\\\\s*$', header) && regex('(?im)^access-control-allow-credentials:\\\\s*true', header)"
+      - type: dsl
+        name: wildcard-origin
+        dsl:
+          - "regex('(?im)^access-control-allow-origin:\\\\s*\\\\*', header) && regex('(?im)^access-control-allow-credentials:\\\\s*true', header)"

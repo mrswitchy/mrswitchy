@@ -1,0 +1,38 @@
+id: ta-s3-public-and-cors
+
+info:
+  name: Public S3 Bucket Listing and Open CORS
+  author: mrswitchy
+  severity: high
+  description: |
+    Point this template at a bucket address. It reports a bucket whose
+    contents can be listed without credentials, and notes when the bucket
+    also lets any website read it through CORS.
+  remediation: Turn on S3 Block Public Access, remove public list permission, and limit AllowedOrigins.
+  reference:
+    - https://docs.aws.amazon.com/AmazonS3/latest/userguide/access-control-block-public-access.html
+    - https://docs.aws.amazon.com/AmazonS3/latest/userguide/cors.html
+  classification:
+    cwe-id: CWE-732
+  metadata:
+    max-request: 1
+  tags: aws,s3,cloud,exposure,ta
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/?list-type=2&max-keys=1"
+    headers:
+      Origin: https://cors-check.example
+
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: public-listing
+        dsl:
+          - "status_code == 200 && contains(body, '<ListBucketResult')"
+      # CORS alone is not a finding here. It matters once the data is public.
+      - type: dsl
+        name: public-listing-with-open-cors
+        dsl:
+          - "status_code == 200 && contains(body, '<ListBucketResult') && regex('(?im)^access-control-allow-origin:\\\\s*(\\\\*|https://cors-check\\\\.example)', header)"

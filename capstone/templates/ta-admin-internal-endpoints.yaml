@@ -1,0 +1,51 @@
+id: ta-admin-internal-endpoints
+
+info:
+  name: Exposed Admin or Internal Endpoint
+  author: mrswitchy
+  severity: high
+  description: |
+    An admin page or internal status endpoint opens without signing in. Each
+    match needs content specific to that endpoint, so a site that answers 200
+    for every path is not reported. A login page is not reported either.
+  remediation: Require authentication, and limit internal endpoints to private networks.
+  reference:
+    - https://owasp.org/www-project-web-security-testing-guide/
+  classification:
+    cwe-id: CWE-306
+  metadata:
+    max-request: 6
+  tags: exposure,panel,ta
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/admin"
+      - "{{BaseURL}}/admin/"
+      - "{{BaseURL}}/actuator"
+      - "{{BaseURL}}/server-status"
+      - "{{BaseURL}}/debug/vars"
+      - "{{BaseURL}}/phpinfo.php"
+
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: admin-page
+        dsl:
+          - "status_code == 200 && regex('(?i)<title>[^<]*(admin|dashboard)', body) && !regex('(?i)type=.?password', body)"
+      - type: dsl
+        name: spring-actuator
+        dsl:
+          - "status_code == 200 && contains(body, '\"_links\"') && contains(body, '/actuator')"
+      - type: dsl
+        name: apache-server-status
+        dsl:
+          - "status_code == 200 && contains(body, 'Apache Server Status for')"
+      - type: dsl
+        name: go-debug-vars
+        dsl:
+          - "status_code == 200 && contains(body, '\"cmdline\"') && contains(body, '\"memstats\"')"
+      - type: dsl
+        name: phpinfo
+        dsl:
+          - "status_code == 200 && contains(body, 'phpinfo()') && contains(body, 'PHP Version')"

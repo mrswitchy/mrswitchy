@@ -1,0 +1,60 @@
+id: ta-exposed-git-and-sourcemaps
+
+info:
+  name: Exposed Git Directory or JavaScript Source Maps
+  author: mrswitchy
+  severity: high
+  description: |
+    A readable .git directory lets anyone rebuild the source code and its
+    history. A published source map exposes the original front-end source.
+  remediation: Block access to dot directories, deploy build output only, and keep source maps off public servers.
+  reference:
+    - https://owasp.org/www-project-web-security-testing-guide/
+  classification:
+    cwe-id: CWE-538
+  metadata:
+    max-request: 12
+  tags: exposure,git,sourcemap,ta
+
+# 1: check .git. 2: collect same-site scripts from the home page. 3: ask for
+# the map of each script, up to ten.
+flow: |
+  http(1);
+  http(2);
+  let n = 0;
+  for (let script of iterate(template["scripts"])) {
+    if (n++ >= 10) { break; }
+    set("script", script);
+    http(3);
+  }
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/.git/config"
+    matchers:
+      - type: dsl
+        name: git-directory
+        dsl:
+          - "status_code == 200 && regex('(?m)^\\\\[core\\\\]', body) && contains(body, 'repositoryformatversion')"
+
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+    extractors:
+      - type: regex
+        name: scripts
+        part: body
+        group: 1
+        internal: true
+        regex:
+          - '<script[^>]+src=["'']/?([^"'':/?][^"'':?]*\.js)'
+
+  - method: GET
+    path:
+      - "{{BaseURL}}/{{script}}.map"
+    matchers:
+      - type: dsl
+        name: source-map
+        dsl:
+          - "status_code == 200 && regex('\"version\"\\\\s*:\\\\s*3', body) && contains(body, '\"sources\"') && contains(body, '\"mappings\"')"

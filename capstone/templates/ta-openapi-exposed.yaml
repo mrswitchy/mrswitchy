@@ -1,0 +1,49 @@
+id: ta-openapi-exposed
+
+info:
+  name: Exposed OpenAPI or Swagger Documentation
+  author: mrswitchy
+  severity: medium
+  description: |
+    An API definition can be read without signing in. It lists every
+    documented endpoint and parameter, which shortens an attacker's
+    reconnaissance.
+  remediation: Require authentication for API definitions, or do not deploy them to production.
+  reference:
+    - https://spec.openapis.org/oas/latest.html
+  classification:
+    cwe-id: CWE-200
+  metadata:
+    max-request: 7
+  tags: exposure,api,openapi,ta
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/openapi.json"
+      - "{{BaseURL}}/openapi.yaml"
+      - "{{BaseURL}}/swagger.json"
+      - "{{BaseURL}}/swagger/v1/swagger.json"
+      - "{{BaseURL}}/v2/api-docs"
+      - "{{BaseURL}}/v3/api-docs"
+      - "{{BaseURL}}/api/openapi.json"
+
+    stop-at-first-match: true
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+      - type: regex
+        part: body
+        condition: or
+        regex:
+          - '"openapi"\s*:\s*"3\.'
+          - '"swagger"\s*:\s*"2\.'
+          - '(?m)^openapi:\s*["'']?3\.'
+          - '(?m)^swagger:\s*["'']?2\.'
+      # The definition must also list paths, not just mention the version.
+      - type: regex
+        part: body
+        regex:
+          - '(?m)("paths"\s*:|^paths:)'
