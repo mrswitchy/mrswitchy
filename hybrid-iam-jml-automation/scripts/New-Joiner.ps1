@@ -29,9 +29,11 @@
         -Group "GRP-Finance-Users" -Approver "M.Smith"
 
 .NOTES
-    Author: [Your Name]
+    Author: Ahmed Said
     Project: Hybrid IAM JML Automation Lab
-    Update $Domain below to match your own AD domain before running.
+    Pass -Domain, or change its default, to match your own AD domain.
+    Errors are logged and then thrown again, so the caller knows that the
+    request failed.
 #>
 
 param(
@@ -39,11 +41,15 @@ param(
     [Parameter(Mandatory=$true)][string]$LastName,
     [Parameter(Mandatory=$true)][ValidateSet("IT","Finance","Sales","HR","Servicing")][string]$Department,
     [Parameter(Mandatory=$true)][string]$Group,
-    [Parameter(Mandatory=$true)][string]$Approver
+    [Parameter(Mandatory=$true)][string]$Approver,
+    [string]$Domain  = "DC=<YOUR-DOMAIN>,DC=<local>",     # e.g. "DC=uwmlab,DC=local"
+    [string]$LogPath = "C:\IAM-Lab\Logs\JML-Log.csv"
 )
 
-$LogPath = "C:\IAM-Lab\Logs\JML-Log.csv"
-$Domain  = "DC=<YOUR-DOMAIN>,DC=<local>"     # e.g. "DC=uwmlab,DC=local"
+# Without this, some cmdlet errors would not reach the catch block, and a
+# failed step would be logged as a success.
+$ErrorActionPreference = "Stop"
+
 $OUPath  = "OU=$Department,$Domain"
 $SamAccountName = ("$FirstName.$LastName").ToLower()
 $UserPrincipalName = "$SamAccountName@<YOUR-DOMAIN>.local"
@@ -54,6 +60,9 @@ $UserPrincipalName = "$SamAccountName@<YOUR-DOMAIN>.local"
 $TempPassword = ConvertTo-SecureString "<TEMP-PASSWORD>" -AsPlainText -Force
 
 try {
+    # Check the group first, so that a typo does not leave an account without one
+    Get-ADGroup -Identity $Group | Out-Null
+
     New-ADUser `
         -Name "$FirstName $LastName" `
         -GivenName $FirstName `
@@ -96,4 +105,5 @@ catch {
 
     $LogEntry | Export-Csv -Path $LogPath -Append -NoTypeInformation
     Write-Host "Failed to create user: $_" -ForegroundColor Red
+    throw
 }

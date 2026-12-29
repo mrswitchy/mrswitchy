@@ -29,7 +29,7 @@ As with provisioning, a scheduled Logic App notifies the designated approver by 
 
 ### 3. Approval decision
 
-The approver confirms the request is legitimate (correct employee, correct effective date) and approves or rejects. The decision and timestamp are recorded.
+The approver confirms the request is legitimate (correct employee, correct effective date) and approves or rejects. The decision and the approver are recorded.
 
 ### 4. Deprovisioning
 

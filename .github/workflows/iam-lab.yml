@@ -1,0 +1,33 @@
+name: IAM lab scripts
+
+on:
+  push:
+    branches: [main]
+    paths: ["hybrid-iam-jml-automation/**", ".github/workflows/iam-lab.yml"]
+  pull_request:
+    paths: ["hybrid-iam-jml-automation/**", ".github/workflows/iam-lab.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # The domain controller runs Windows PowerShell 5.1
+        shell: [powershell, pwsh]
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
+        working-directory: hybrid-iam-jml-automation
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run tests
+        run: |
+          Import-Module Pester -MinimumVersion 5.5 -MaximumVersion 5.99
+          Invoke-Pester tests -Output Detailed -CI

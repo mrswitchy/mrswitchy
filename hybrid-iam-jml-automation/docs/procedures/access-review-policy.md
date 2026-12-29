@@ -61,7 +61,7 @@ Access reviews are a complementary control, not a replacement for JML procedures
 
 ## Known limitation in this lab
 
-Microsoft Entra Access Reviews requires Entra ID P2 (or Entra ID Governance) licensing. This lab used a time-limited free trial license to configure and demonstrate the review process, including a completed review cycle with real approve/deny decisions. In a production deployment, this would run on properly licensed seats for every user in scope, on an ongoing basis.
+Microsoft Entra Access Reviews requires Entra ID P2 (or Entra ID Governance) licensing. This lab used a time-limited free trial license to configure access reviews and open them for the role groups. The screenshots show reviews that are open, with no decisions entered yet. In a production deployment, this would run on properly licensed seats for every user in scope, on an ongoing basis.
 
 ## Related documents
 

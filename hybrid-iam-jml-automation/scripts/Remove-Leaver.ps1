@@ -24,18 +24,24 @@
     .\Remove-Leaver.ps1 -SamAccountName "john.smith" -Approver "M.Smith"
 
 .NOTES
-    Author: [Your Name]
+    Author: Ahmed Said
     Project: Hybrid IAM JML Automation Lab
-    Update $Domain below to match your own AD domain before running.
+    Pass -Domain, or change its default, to match your own AD domain.
+    Errors are logged and then thrown again, so the caller knows that the
+    request failed.
 #>
 
 param(
     [Parameter(Mandatory=$true)][string]$SamAccountName,
-    [Parameter(Mandatory=$true)][string]$Approver
+    [Parameter(Mandatory=$true)][string]$Approver,
+    [string]$Domain  = "DC=<YOUR-DOMAIN>,DC=<local>",     # e.g. "DC=uwmlab,DC=local"
+    [string]$LogPath = "C:\IAM-Lab\Logs\JML-Log.csv"
 )
 
-$LogPath = "C:\IAM-Lab\Logs\JML-Log.csv"
-$Domain  = "DC=<YOUR-DOMAIN>,DC=<local>"     # e.g. "DC=uwmlab,DC=local"
+# Without this, some cmdlet errors would not reach the catch block, and a
+# failed step would be logged as a success.
+$ErrorActionPreference = "Stop"
+
 $DisabledOUPath = "OU=Disabled Users,$Domain"
 
 try {
@@ -85,4 +91,5 @@ catch {
 
     $LogEntry | Export-Csv -Path $LogPath -Append -NoTypeInformation
     Write-Host "Failed to offboard user: $_" -ForegroundColor Red
+    throw
 }

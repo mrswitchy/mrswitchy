@@ -10,101 +10,137 @@
     run on a schedule (Task Scheduler) so that approved requests are
     provisioned automatically, with no manual intervention after approval.
 
-.CONFIGURATION
-    Before running, replace the placeholder values below with your own
-    environment's details. Do NOT commit real values to source control.
+    Each request ends with Processed set to one of:
+      Yes     the change was made in Active Directory
+      Failed  nothing more will happen until someone checks FailureReason
+              and sets Processed back to No
 
-    Recommended production approach: store the storage account key in
-    Windows Credential Manager or Azure Key Vault and retrieve it at runtime,
-    rather than hardcoding it in the script (hardcoding is used here only to
-    keep the lab's moving parts easy to follow).
+    A request is refused if ApprovedBy is empty, or if the approver is also
+    the requester. ApprovedBy is written by the approval Logic App (see
+    logic-apps/README.md) and is the name that goes into the audit log.
+
+.CONFIGURATION
+    Set these environment variables for the account that runs the task.
+    Never write the key into this file.
+      JML_STORAGE_ACCOUNT   storage account name
+      JML_STORAGE_KEY       storage account key
+
+    The key gives full control of the approval table. In production, use a
+    managed identity or Azure Key Vault instead.
 
 .NOTES
-    Author: [Your Name]
+    Author: Ahmed Said
     Project: Hybrid IAM JML Automation Lab
 #>
 
-# --- Configuration (replace with your own values) ---
-$StorageAccountName = "<YOUR-STORAGE-ACCOUNT-NAME>"
-$StorageAccountKey  = "<YOUR-STORAGE-ACCOUNT-KEY>"      # see .CONFIGURATION note above
-$TableName          = "JMLRequests"
+param(
+    [string]$ScriptsPath = $PSScriptRoot,
+    [string]$TableName   = "JMLRequests"
+)
 
-$Version = "2020-12-06"
-$Date = [DateTime]::UtcNow.ToString("R")
+$ErrorActionPreference = "Stop"
+
+$StorageAccountName = $env:JML_STORAGE_ACCOUNT
+$StorageAccountKey  = $env:JML_STORAGE_KEY
+if (-not $StorageAccountName -or -not $StorageAccountKey) {
+    throw "Set JML_STORAGE_ACCOUNT and JML_STORAGE_KEY first."
+}
+
+function Get-TableHeader {
+    param([string]$Resource)
+
+    $Date = [DateTime]::UtcNow.ToString("R")
+    $HMAC = New-Object System.Security.Cryptography.HMACSHA256
+    $HMAC.Key = [Convert]::FromBase64String($StorageAccountKey)
+    $Bytes = $HMAC.ComputeHash([Text.Encoding]::UTF8.GetBytes("$Date`n/$StorageAccountName/$Resource"))
+
+    @{
+        "x-ms-date"     = $Date
+        "x-ms-version"  = "2020-12-06"
+        "Authorization" = "SharedKeyLite ${StorageAccountName}:$([Convert]::ToBase64String($Bytes))"
+        "Accept"        = "application/json;odata=nometadata"
+    }
+}
+
+function Set-RequestResult {
+    param($Item, [string]$Processed, [string]$FailureReason = "")
+
+    $Resource = "$TableName(PartitionKey='$($Item.PartitionKey)',RowKey='$($Item.RowKey)')"
+    $Headers = Get-TableHeader -Resource $Resource
+    $Headers["If-Match"] = "*"
+    $Headers["X-HTTP-Method"] = "MERGE"
+    $Body = @{ Processed = $Processed; FailureReason = $FailureReason } | ConvertTo-Json
+
+    Invoke-RestMethod -Method Post -Uri "https://$StorageAccountName.table.core.windows.net/$Resource" `
+        -Headers $Headers -Body $Body -ContentType "application/json" | Out-Null
+}
+
 $Uri = "https://$StorageAccountName.table.core.windows.net/$TableName()"
+$AllItems = (Invoke-RestMethod -Method Get -Uri $Uri -Headers (Get-TableHeader -Resource "$TableName()")).value
 
-$StringToSign = "$Date`n/$StorageAccountName/$TableName()"
-$KeyBytes = [Convert]::FromBase64String($StorageAccountKey)
-$HMAC = New-Object System.Security.Cryptography.HMACSHA256
-$HMAC.Key = $KeyBytes
-$SignatureBytes = $HMAC.ComputeHash([Text.Encoding]::UTF8.GetBytes($StringToSign))
-$Signature = [Convert]::ToBase64String($SignatureBytes)
-$AuthHeader = "SharedKeyLite ${StorageAccountName}:${Signature}"
-
-$Headers = @{
-    "x-ms-date"    = $Date
-    "x-ms-version" = $Version
-    "Authorization" = $AuthHeader
-    "Accept"        = "application/json;odata=nometadata"
-}
-
-$AllItems = (Invoke-RestMethod -Method Get -Uri $Uri -Headers $Headers).value
-
-$PendingItems = $AllItems | Where-Object {
+$PendingItems = @($AllItems | Where-Object {
     $_.ApprovalStatus -eq "Approved" -and $_.Processed -eq "No"
-}
+})
 
 if ($PendingItems.Count -eq 0) {
     Write-Host "No approved, unprocessed requests found." -ForegroundColor Yellow
     return
 }
 
+$FailedCount = 0
+
 foreach ($Item in $PendingItems) {
-    Write-Host "Processing: $($Item.RequestType) - $($Item.FirstName) $($Item.LastName)" -ForegroundColor Cyan
+    Write-Host "Processing: $($Item.RequestType) - $($Item.RowKey)" -ForegroundColor Cyan
 
     try {
+        if ([string]::IsNullOrWhiteSpace($Item.ApprovedBy)) {
+            throw "ApprovedBy is empty, so the approval cannot be attributed."
+        }
+        if ($Item.ApprovedBy -eq $Item.RequestedBy) {
+            throw "The requester cannot approve their own request."
+        }
+
         switch ($Item.RequestType) {
             "Joiner" {
-                & "C:\IAM-Lab\Scripts\New-Joiner.ps1" `
+                & (Join-Path $ScriptsPath "New-Joiner.ps1") `
                     -FirstName $Item.FirstName -LastName $Item.LastName `
                     -Department $Item.Department -Group $Item.GroupName `
-                    -Approver $Item.RequestedBy
+                    -Approver $Item.ApprovedBy
             }
             "Mover" {
-                & "C:\IAM-Lab\Scripts\Move-User.ps1" `
+                & (Join-Path $ScriptsPath "Move-User.ps1") `
                     -SamAccountName $Item.SamAccountName -NewDepartment $Item.Department `
                     -OldGroup $Item.OldGroupName -NewGroup $Item.GroupName `
-                    -Approver $Item.RequestedBy
+                    -Approver $Item.ApprovedBy
             }
             "Leaver" {
-                & "C:\IAM-Lab\Scripts\Remove-Leaver.ps1" `
-                    -SamAccountName $Item.SamAccountName -Approver $Item.RequestedBy
+                & (Join-Path $ScriptsPath "Remove-Leaver.ps1") `
+                    -SamAccountName $Item.SamAccountName -Approver $Item.ApprovedBy
             }
+            default { throw "Unknown request type '$($Item.RequestType)'." }
         }
 
-        # Mark as processed
-        $UpdateDate = [DateTime]::UtcNow.ToString("R")
-        $UpdateStringToSign = "$UpdateDate`n/$StorageAccountName/$TableName(PartitionKey='$($Item.PartitionKey)',RowKey='$($Item.RowKey)')"
-        $UpdateSigBytes = $HMAC.ComputeHash([Text.Encoding]::UTF8.GetBytes($UpdateStringToSign))
-        $UpdateSignature = [Convert]::ToBase64String($UpdateSigBytes)
-        $UpdateAuthHeader = "SharedKeyLite ${StorageAccountName}:${UpdateSignature}"
-
-        $UpdateUri = "https://$StorageAccountName.table.core.windows.net/$TableName(PartitionKey='$($Item.PartitionKey)',RowKey='$($Item.RowKey)')"
-        $UpdateHeaders = @{
-            "x-ms-date"     = $UpdateDate
-            "x-ms-version"  = $Version
-            "Authorization" = $UpdateAuthHeader
-            "Accept"        = "application/json;odata=nometadata"
-            "If-Match"      = "*"
-            "X-HTTP-Method" = "MERGE"
-        }
-        $UpdateBody = @{ Processed = "Yes" } | ConvertTo-Json
-
-        Invoke-RestMethod -Method Post -Uri $UpdateUri -Headers $UpdateHeaders -Body $UpdateBody -ContentType "application/json"
-
-        Write-Host "Marked as processed: $($Item.RowKey)" -ForegroundColor Green
+        $Result = "Yes"
+        $Reason = ""
     }
     catch {
-        Write-Host "Error processing $($Item.RowKey): $_" -ForegroundColor Red
+        $FailedCount++
+        $Result = "Failed"
+        $Reason = "$_"
+        Write-Host "Request $($Item.RowKey) failed: $Reason" -ForegroundColor Red
+    }
+
+    # Kept apart from the work above: a storage error here must not be
+    # mistaken for a provisioning error.
+    try {
+        Set-RequestResult -Item $Item -Processed $Result -FailureReason $Reason
+        Write-Host "Marked $($Item.RowKey) as Processed = $Result"
+    }
+    catch {
+        $FailedCount++
+        Write-Host "Could not update request $($Item.RowKey): $_" -ForegroundColor Red
     }
 }
+
+# Lets Task Scheduler show the run as failed
+if ($FailedCount -gt 0) { exit 1 }

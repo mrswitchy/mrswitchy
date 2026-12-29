@@ -8,7 +8,6 @@ appsettings.json
 local.settings.json
 
 # --- Logic App exported definitions that may contain live SAS/sig tokens ---
-# Only commit sanitized copies (see logic-apps/README.md)
 *-live.json
 
 # --- Local logs and generated output (keep only curated samples in sample-output/) ---
