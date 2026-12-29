@@ -1,0 +1,47 @@
+id: ta-open-redirect
+
+info:
+  name: Open Redirect
+  author: mrswitchy
+  severity: medium
+  description: |
+    A redirect parameter accepts an external address, so a trusted link can
+    send a user to an attacker's site. The check uses a reserved .example
+    domain and does not follow the redirect.
+  remediation: Allow only relative paths or an allowlist of destinations.
+  reference:
+    - https://cheatsheetseries.owasp.org/cheatsheets/Unvalidated_Redirects_and_Forwards_Cheat_Sheet.html
+  classification:
+    cwe-id: CWE-601
+  metadata:
+    max-request: 4
+  tags: redirect,ta
+
+variables:
+  dest: "https://redirect-check.example/"
+
+http:
+  - method: GET
+    # Every common parameter name goes in one request per path.
+    path:
+      - "{{BaseURL}}/?next={{dest}}&url={{dest}}&redirect={{dest}}&redirect_uri={{dest}}&return={{dest}}&returnTo={{dest}}&dest={{dest}}&continue={{dest}}"
+      - "{{BaseURL}}/login?next={{dest}}&url={{dest}}&redirect={{dest}}&redirect_uri={{dest}}&return={{dest}}&returnTo={{dest}}&dest={{dest}}&continue={{dest}}"
+      - "{{BaseURL}}/logout?next={{dest}}&url={{dest}}&redirect={{dest}}&redirect_uri={{dest}}&return={{dest}}&returnTo={{dest}}&dest={{dest}}&continue={{dest}}"
+      - "{{BaseURL}}/redirect?next={{dest}}&url={{dest}}&redirect={{dest}}&redirect_uri={{dest}}&return={{dest}}&returnTo={{dest}}&dest={{dest}}&continue={{dest}}"
+
+    redirects: false
+    stop-at-first-match: true
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 301
+          - 302
+          - 303
+          - 307
+          - 308
+      # The external domain must be the host, not text inside a query string.
+      - type: regex
+        part: header
+        regex:
+          - '(?im)^location:\s*(https?:)?//redirect-check\.example(/|\s|$)'

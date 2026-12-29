@@ -1,0 +1,44 @@
+id: ta-missing-security-headers
+
+info:
+  name: Missing HTTP Security Headers
+  author: mrswitchy
+  severity: medium
+  description: |
+    An HTML page is served without one or more of the headers that limit
+    script injection, framing and content sniffing. Each missing header is
+    reported as its own finding.
+  remediation: Set the missing headers at the web server, CDN or application.
+  reference:
+    - https://owasp.org/www-project-secure-headers/
+  classification:
+    cwe-id: CWE-693
+  metadata:
+    max-request: 1
+  tags: misconfig,headers,ta
+
+http:
+  - method: GET
+    path:
+      - "{{BaseURL}}/"
+
+    # Only judge real HTML pages. Redirects and API responses are skipped.
+    matchers-condition: or
+    matchers:
+      - type: dsl
+        name: content-security-policy
+        dsl:
+          - "status_code == 200 && contains(tolower(content_type), 'text/html') && !regex('(?im)^content-security-policy:', header)"
+      - type: dsl
+        name: x-frame-options
+        # CSP frame-ancestors replaces X-Frame-Options in current browsers.
+        dsl:
+          - "status_code == 200 && contains(tolower(content_type), 'text/html') && !regex('(?im)^x-frame-options:', header) && !regex('(?im)^content-security-policy:.*frame-ancestors', header)"
+      - type: dsl
+        name: x-content-type-options
+        dsl:
+          - "status_code == 200 && contains(tolower(content_type), 'text/html') && !regex('(?im)^x-content-type-options:\\\\s*nosniff', header)"
+      - type: dsl
+        name: referrer-policy
+        dsl:
+          - "status_code == 200 && contains(tolower(content_type), 'text/html') && !regex('(?im)^referrer-policy:', header)"

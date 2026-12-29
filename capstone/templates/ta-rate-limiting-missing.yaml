@@ -1,0 +1,53 @@
+id: ta-rate-limiting-missing
+
+info:
+  name: No Rate Limit on Sign-In Endpoint
+  author: mrswitchy
+  severity: medium
+  description: |
+    Twelve failed sign-in attempts in a row all get the same rejection, with
+    no 429 and no lockout message. The username is random, so no real account
+    is locked. Limits set above twelve attempts are not detected.
+  remediation: Limit sign-in attempts by account and by client address, and add a delay or challenge after repeated failures.
+  reference:
+    - https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html
+  classification:
+    cwe-id: CWE-307
+  metadata:
+    max-request: 36
+  tags: auth,rate-limit,intrusive,ta
+
+# Runs the whole request sequence for one path at a time, and stops at the
+# first path that matches.
+flow: |
+  for (let path of ["/login", "/api/login", "/api/auth/login"]) {
+    set("login", path);
+    if (http(1)) { break; }
+  }
+
+http:
+  - raw:
+      - &attempt |
+        POST {{login}} HTTP/1.1
+        Host: {{Hostname}}
+        Content-Type: application/json
+
+        {"username":"{{randstr}}","password":"not-a-real-password"}
+      - *attempt
+      - *attempt
+      - *attempt
+      - *attempt
+      - *attempt
+      - *attempt
+      - *attempt
+      - *attempt
+      - *attempt
+      - *attempt
+      - *attempt
+
+    matchers:
+      # A 400, 401 or 422 on the first and last try means that the endpoint
+      # exists and was still answering normally after eleven failures.
+      - type: dsl
+        dsl:
+          - "(status_code_1 == 400 || status_code_1 == 401 || status_code_1 == 422) && status_code_12 == status_code_1 && status_code_6 == status_code_1 && !regex('(?i)too many|locked|try again later|captcha', body_12) && !regex('(?im)^retry-after:', header_12)"

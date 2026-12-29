@@ -1,0 +1,40 @@
+id: ta-graphql-introspection
+
+info:
+  name: GraphQL Introspection Enabled
+  author: mrswitchy
+  severity: medium
+  description: |
+    The GraphQL endpoint returns its schema to anyone who asks, which shows
+    every type, query and mutation.
+  remediation: Turn off introspection in production, and enforce authorization on every resolver either way.
+  reference:
+    - https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html
+  classification:
+    cwe-id: CWE-200
+  metadata:
+    max-request: 4
+  tags: graphql,api,exposure,ta
+
+http:
+  - method: POST
+    path:
+      - "{{BaseURL}}/graphql"
+      - "{{BaseURL}}/api/graphql"
+      - "{{BaseURL}}/v1/graphql"
+      - "{{BaseURL}}/query"
+    headers:
+      Content-Type: application/json
+    body: '{"query":"query{__schema{queryType{name}}}"}'
+
+    stop-at-first-match: true
+    matchers-condition: and
+    matchers:
+      - type: status
+        status:
+          - 200
+      # Matches the answer, not an error page that repeats the query.
+      - type: regex
+        part: body
+        regex:
+          - '"__schema"\s*:\s*\{\s*"queryType"\s*:\s*\{'

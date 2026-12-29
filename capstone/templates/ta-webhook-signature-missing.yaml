@@ -1,0 +1,57 @@
+id: ta-webhook-signature-missing
+
+info:
+  name: Webhook Accepts Unsigned Events
+  author: mrswitchy
+  severity: high
+  description: |
+    A webhook endpoint accepts an event with no signature, and the same event
+    with a false signature. Anyone who finds the address can send forged
+    events. Some services answer 200 first and verify later, so confirm that
+    the event was processed before reporting this.
+  remediation: Verify the provider's signature over the raw body, and reject the request before any processing.
+  reference:
+    - https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries
+    - https://docs.stripe.com/webhooks/signature
+  classification:
+    cwe-id: CWE-345
+  metadata:
+    max-request: 15
+  tags: webhook,intrusive,ta
+
+# Runs the whole request sequence for one path at a time, and stops at the
+# first path that matches.
+flow: |
+  for (let path of ["/webhook", "/webhooks", "/api/webhook", "/api/webhooks", "/webhooks/stripe"]) {
+    set("hook", path);
+    if (http(1)) { break; }
+  }
+
+http:
+  - raw:
+      # Control: a server that accepts a POST to any path proves nothing.
+      - |
+        POST {{hook}}-{{randstr}} HTTP/1.1
+        Host: {{Hostname}}
+        Content-Type: application/json
+
+        {"type":"ping","id":"evt_check"}
+      - |
+        POST {{hook}} HTTP/1.1
+        Host: {{Hostname}}
+        Content-Type: application/json
+
+        {"type":"ping","id":"evt_check"}
+      - |
+        POST {{hook}} HTTP/1.1
+        Host: {{Hostname}}
+        Content-Type: application/json
+        X-Hub-Signature-256: sha256=0000000000000000000000000000000000000000000000000000000000000000
+        Stripe-Signature: t=1,v1=0000000000000000000000000000000000000000000000000000000000000000
+
+        {"type":"ping","id":"evt_check"}
+
+    matchers:
+      - type: dsl
+        dsl:
+          - "status_code_1 >= 400 && status_code_2 >= 200 && status_code_2 < 300 && status_code_3 >= 200 && status_code_3 < 300"
